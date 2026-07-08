@@ -1,0 +1,801 @@
+<style>
+  .picker-app, .picker-app * { box-sizing: border-box; }
+  .picker-app {
+    --primary: #6366f1;
+    --primary-dark: #4338ca;
+    --primary-light: #e0e7ff;
+    --heading-color: #1f2937;
+    --text-muted: #64748b;
+    --success: #10b981;
+    --success-dark: #059669;
+    --danger: #ef4444;
+    --danger-dark: #dc2626;
+    --border: #e2e8f0;
+    max-width: 820px;
+    margin: 20px auto;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.06);
+    border: 1px solid #e0e7ff;
+    text-align: center;
+  }
+
+  .picker-app h3 {
+    margin: 0 0 6px 0;
+    color: var(--heading-color);
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .picker-app .subtitle {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+  }
+  .picker-app .section-label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--heading-color);
+    text-align: left;
+    margin: 18px 0 8px 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Upload area */
+  .picker-app .upload-area {
+    border: 2px dashed #cbd5e1;
+    padding: 30px 16px;
+    border-radius: 12px;
+    background: var(--primary-light);
+    cursor: pointer;
+    margin-bottom: 6px;
+    transition: 0.25s;
+  }
+  .picker-app .upload-area.dragover {
+    border-color: var(--primary);
+    background: #c7d2fe;
+    transform: scale(1.01);
+  }
+  .picker-app .upload-area:hover { border-color: var(--primary); }
+  .picker-app .upload-icon { font-size: 26px; margin-bottom: 6px; display:block; }
+  .picker-app #uploadText { margin: 0; font-size: 14px; color: var(--heading-color); font-weight: 600; }
+  .picker-app .upload-hint { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+  .picker-app .file-meta {
+    display: none;
+    font-size: 12px;
+    color: var(--text-muted);
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin: 10px 0 0 0;
+    text-align: left;
+  }
+  .picker-app .file-meta span { color: var(--heading-color); font-weight: 700; }
+
+  /* Buttons */
+  .picker-app .controls {
+    margin: 10px 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .picker-app .btn {
+    background: var(--primary);
+    color: #ffffff !important;
+    padding: 11px 18px;
+    border: none;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    transition: 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none !important;
+    line-height: 1.2;
+  }
+  .picker-app .btn:hover { background: var(--primary-dark); transform: translateY(-1px); }
+  .picker-app .btn:active { transform: translateY(0); }
+  .picker-app .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+  .picker-app .btn-secondary { background: #1f2937; }
+  .picker-app .btn-secondary:hover { background: #111827; }
+  .picker-app .btn-outline {
+    background: #ffffff;
+    color: var(--primary) !important;
+    border: 2px solid var(--primary);
+  }
+  .picker-app .btn-outline:hover { background: var(--primary-light); }
+  .picker-app .btn-outline.active-toggle { background: var(--primary); color: #fff !important; }
+  .picker-app .btn-danger { background: var(--danger); }
+  .picker-app .btn-danger:hover { background: var(--danger-dark); }
+  .picker-app .btn-download { background: var(--success); }
+  .picker-app .btn-download:hover { background: var(--success-dark); }
+  .picker-app .btn-sm { padding: 7px 12px; font-size: 12px; }
+  .picker-app .btn-icon-only { padding: 8px 11px; }
+
+  /* Canvas area */
+  .picker-app .canvas-container {
+    position: relative;
+    display: inline-block;
+    cursor: crosshair;
+    max-width: 100%;
+    overflow: auto;
+    max-height: 460px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    margin-top: 10px;
+    background-image:
+      linear-gradient(45deg, #f1f5f9 25%, transparent 25%),
+      linear-gradient(-45deg, #f1f5f9 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #f1f5f9 75%),
+      linear-gradient(-45deg, transparent 75%, #f1f5f9 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+  }
+  .picker-app #mainCanvas { display: block; max-width: 100%; touch-action: none; }
+
+  /* Magnifier loupe */
+  .picker-app .loupe {
+    position: absolute;
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    border: 3px solid #ffffff;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3), 0 0 0 2px var(--primary);
+    pointer-events: none;
+    display: none;
+    overflow: hidden;
+    z-index: 20;
+    background: #fff;
+  }
+  .picker-app .loupe canvas { image-rendering: pixelated; }
+  .picker-app .loupe::after {
+    content: "";
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 8px; height: 8px;
+    margin: -4px 0 0 -4px;
+    border: 2px solid var(--primary);
+    border-radius: 50%;
+    background: transparent;
+  }
+
+  /* Zoom row */
+  .picker-app .zoom-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 12px 0;
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  /* Result panel */
+  .picker-app .result-panel {
+    display: none;
+    margin-top: 20px;
+    gap: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+  }
+  .picker-app .swatch-block { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .picker-app .color-swatch {
+    width: 76px; height: 76px;
+    border-radius: 14px;
+    border: 4px solid #fff;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    background: #ffffff;
+  }
+  .picker-app .swatch-block .swatch-label { font-size: 11px; color: var(--text-muted); font-weight: 700; }
+
+  .picker-app .format-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 16px;
+    text-align: left;
+  }
+  .picker-app .data-box {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .picker-app .data-box label {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 4px;
+    letter-spacing: 0.04em;
+  }
+  .picker-app .code-display {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--heading-color);
+    background: #eef2ff;
+    padding: 7px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    transition: 0.15s;
+  }
+  .picker-app .code-display:hover { background: var(--primary-light); }
+  .picker-app .code-display .copy-icon { font-size: 12px; opacity: 0.6; }
+
+  /* History */
+  .picker-app .history-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 10px;
+  }
+  .picker-app .history-swatch {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    border: 2px solid var(--border);
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .picker-app .history-swatch:hover { transform: scale(1.12); border-color: var(--primary); }
+
+  /* Palette */
+  .picker-app .palette-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 10px;
+  }
+  .picker-app .palette-swatch {
+    width: 48px; height: 48px;
+    border-radius: 10px;
+    cursor: pointer;
+    border: 2px solid #fff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    transition: 0.15s;
+    position: relative;
+  }
+  .picker-app .palette-swatch:hover { transform: translateY(-3px); }
+
+  /* Contrast */
+  .picker-app .contrast-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .picker-app .contrast-card {
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    border: 1px solid var(--border);
+  }
+  .picker-app .contrast-card .ratio { font-size: 18px; margin: 4px 0; }
+  .picker-app .pass-badge {
+    display: inline-block;
+    font-size: 10.5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 800;
+    margin-right: 4px;
+  }
+  .picker-app .pass-badge.pass { background: #dcfce7; color: #166534; }
+  .picker-app .pass-badge.fail { background: #fee2e2; color: #991b1b; }
+
+  .picker-app .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #1f2937;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: 0.25s;
+    z-index: 9999;
+  }
+  .picker-app .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .picker-app .hint-text {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-top: 8px;
+  }
+
+  @media (max-width: 480px) {
+    .picker-app { padding: 18px; margin: 10px; border-radius: 12px; }
+    .picker-app h3 { font-size: 19px; }
+    .picker-app .format-grid { grid-template-columns: 1fr; }
+    .picker-app .contrast-grid { grid-template-columns: 1fr; }
+    .picker-app .btn { flex: 1 1 calc(50% - 6px); justify-content: center; }
+    .picker-app .loupe { display: none !important; }
+  }
+</style>
+
+<div class="picker-app" id="pickerApp">
+  <h3>Image Color Picker</h3>
+  <p class="subtitle">Upload an image and click any pixel to extract its exact color code.</p>
+
+  <div class="upload-area" id="dropZone" onclick="document.getElementById('fileInput').click()">
+    <span class="upload-icon">📁</span>
+    <p id="uploadText">Click or drag &amp; drop an image here</p>
+    <p class="upload-hint">Supports JPG, PNG, WEBP, GIF, BMP, SVG</p>
+    <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="handleFiles(this.files)">
+  </div>
+
+  <div class="file-meta" id="fileMeta"></div>
+
+  <div id="toolBody" style="display:none;">
+
+    <div class="controls">
+      <button class="btn btn-outline btn-sm active-toggle" id="loupeToggle" onclick="toggleLoupe()">🔍 Magnifier: On</button>
+      <button class="btn btn-outline btn-sm" onclick="extractPalette()">🎨 Extract Palette</button>
+      <button class="btn btn-danger btn-sm" onclick="removeImage()">✕ Remove Image</button>
+    </div>
+
+    <div class="zoom-row">
+      <button class="btn btn-outline btn-icon-only btn-sm" onclick="adjustZoom(-0.2)" title="Zoom out">−</button>
+      <span id="zoomValue">Canvas zoom: 100%</span>
+      <button class="btn btn-outline btn-icon-only btn-sm" onclick="adjustZoom(0.2)" title="Zoom in">+</button>
+      <button class="btn btn-outline btn-icon-only btn-sm" onclick="adjustZoom(0)" title="Reset zoom">⤢</button>
+    </div>
+
+    <div class="canvas-container" id="canvasWrap">
+      <canvas id="mainCanvas"></canvas>
+      <div class="loupe" id="loupe"><canvas id="loupeCanvas" width="110" height="110"></canvas></div>
+    </div>
+    <p class="hint-text">Click or tap anywhere on the image to pick that pixel's color.</p>
+
+    <div class="result-panel" id="resultPanel">
+
+      <div class="swatch-block">
+        <div id="currentSwatch" class="color-swatch"></div>
+        <span class="swatch-label">Selected Color</span>
+      </div>
+
+      <div style="flex:1; min-width:260px;">
+        <div class="format-grid">
+          <div class="data-box">
+            <label>HEX</label>
+            <div id="hexValue" class="code-display" onclick="copyText('hexValue')">#FFFFFF <span class="copy-icon">📋</span></div>
+          </div>
+          <div class="data-box">
+            <label>RGB</label>
+            <div id="rgbValue" class="code-display" onclick="copyText('rgbValue')">rgb(255, 255, 255) <span class="copy-icon">📋</span></div>
+          </div>
+          <div class="data-box">
+            <label>RGBA</label>
+            <div id="rgbaValue" class="code-display" onclick="copyText('rgbaValue')">rgba(255, 255, 255, 1) <span class="copy-icon">📋</span></div>
+          </div>
+          <div class="data-box">
+            <label>HSL</label>
+            <div id="hslValue" class="code-display" onclick="copyText('hslValue')">hsl(0, 0%, 100%) <span class="copy-icon">📋</span></div>
+          </div>
+          <div class="data-box">
+            <label>CMYK</label>
+            <div id="cmykValue" class="code-display" onclick="copyText('cmykValue')">cmyk(0%, 0%, 0%, 0%) <span class="copy-icon">📋</span></div>
+          </div>
+          <div class="data-box">
+            <label>Pixel Position</label>
+            <div id="posValue" class="code-display" onclick="copyText('posValue')">x: 0, y: 0 <span class="copy-icon">📋</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-label">🕘 Recently Picked</div>
+    <div class="history-row" id="historyRow">
+      <span style="font-size:12px; color:var(--text-muted);">Pick a color to build your history</span>
+    </div>
+
+    <div class="section-label" id="paletteLabel" style="display:none;">🎨 Extracted Palette (click to use)</div>
+    <div class="palette-row" id="paletteRow"></div>
+
+    <div class="section-label">👁 Accessibility Contrast Check</div>
+    <div class="contrast-grid">
+      <div class="contrast-card" id="contrastWhiteCard">
+        <div>Text on White Background</div>
+        <div class="ratio" id="contrastWhiteRatio">—</div>
+        <div id="contrastWhiteBadges"></div>
+      </div>
+      <div class="contrast-card" id="contrastBlackCard">
+        <div>Text on Black Background</div>
+        <div class="ratio" id="contrastBlackRatio">—</div>
+        <div id="contrastBlackBadges"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="pickerToast"></div>
+
+<script>
+(function(){
+  const canvas = document.getElementById('mainCanvas');
+  const ctx = canvas.getContext('2d');
+  const loupe = document.getElementById('loupe');
+  const loupeCanvas = document.getElementById('loupeCanvas');
+  const loupeCtx = loupeCanvas.getContext('2d');
+  let currentImage = null;
+  let loupeEnabled = true;
+  let zoomLevel = 1;
+  let colorHistory = [];
+
+  const $ = (id) => document.getElementById(id);
+
+  function showToast(msg) {
+    const t = $('pickerToast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove('show'), 2000);
+  }
+
+  function formatBytes(bytes) {
+    if (!bytes) return '0 KB';
+    const kb = bytes / 1024;
+    if (kb < 1024) return kb.toFixed(1) + ' KB';
+    return (kb / 1024).toFixed(2) + ' MB';
+  }
+
+  window.handleFiles = function(files) {
+    if (!files || !files.length) return;
+    const file = files[0];
+    if (!file.type.startsWith('image/')) {
+      showToast('⚠️ Please upload a valid image file');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = function(event) {
+      const img = new Image();
+      img.onload = function() {
+        currentImage = img;
+        canvas.width = img.width;
+        canvas.height = img.height;
+        ctx.drawImage(img, 0, 0);
+        canvas.style.transform = 'scale(1)';
+        canvas.style.transformOrigin = 'top left';
+        zoomLevel = 1;
+        $('zoomValue').innerText = 'Canvas zoom: 100%';
+
+        $('uploadText').innerText = '✓ Loaded: ' + file.name;
+        $('fileMeta').style.display = 'block';
+        $('fileMeta').innerHTML = 'Dimensions: <span>' + img.width + ' × ' + img.height + 'px</span> &nbsp;|&nbsp; File size: <span>' + formatBytes(file.size) + '</span>';
+        $('toolBody').style.display = 'block';
+        $('resultPanel').style.display = 'none';
+        $('paletteRow').innerHTML = '';
+        $('paletteLabel').style.display = 'none';
+        colorHistory = [];
+        renderHistory();
+        showToast('Image loaded — click anywhere to pick a color');
+      };
+      img.onerror = function() { showToast('⚠️ Could not load this image'); };
+      img.src = event.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  window.removeImage = function() {
+    currentImage = null;
+    canvas.width = 0;
+    canvas.height = 0;
+    $('toolBody').style.display = 'none';
+    $('fileMeta').style.display = 'none';
+    $('uploadText').innerText = 'Click or drag & drop an image here';
+    $('fileInput').value = '';
+    colorHistory = [];
+    showToast('Image removed');
+  };
+
+  window.toggleLoupe = function() {
+    loupeEnabled = !loupeEnabled;
+    const btn = $('loupeToggle');
+    btn.innerText = loupeEnabled ? '🔍 Magnifier: On' : '🔍 Magnifier: Off';
+    btn.classList.toggle('active-toggle', loupeEnabled);
+    if (!loupeEnabled) loupe.style.display = 'none';
+  };
+
+  window.adjustZoom = function(delta) {
+    if (delta === 0) zoomLevel = 1;
+    else zoomLevel = Math.max(0.25, Math.min(4, zoomLevel + delta));
+    canvas.style.transform = 'scale(' + zoomLevel + ')';
+    canvas.style.transformOrigin = 'top left';
+    $('zoomValue').innerText = 'Canvas zoom: ' + Math.round(zoomLevel * 100) + '%';
+  };
+
+  function getCanvasCoords(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const x = (clientX - rect.left) * (canvas.width / rect.width);
+    const y = (clientY - rect.top) * (canvas.height / rect.height);
+    return { x: Math.max(0, Math.min(canvas.width - 1, Math.floor(x))), y: Math.max(0, Math.min(canvas.height - 1, Math.floor(y))) };
+  }
+
+  function rgbToHex(r, g, b) {
+    return "#" + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+  }
+
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h, s, l = (max + min) / 2;
+    if (max === min) { h = s = 0; }
+    else {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      switch (max) {
+        case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+        case g: h = (b - r) / d + 2; break;
+        case b: h = (r - g) / d + 4; break;
+      }
+      h /= 6;
+    }
+    return [Math.round(h * 360), Math.round(s * 100), Math.round(l * 100)];
+  }
+
+  function rgbToCmyk(r, g, b) {
+    if (r === 0 && g === 0 && b === 0) return [0, 0, 0, 100];
+    let rp = r / 255, gp = g / 255, bp = b / 255;
+    const k = 1 - Math.max(rp, gp, bp);
+    const c = (1 - rp - k) / (1 - k);
+    const m = (1 - gp - k) / (1 - k);
+    const y = (1 - bp - k) / (1 - k);
+    return [Math.round(c * 100), Math.round(m * 100), Math.round(y * 100), Math.round(k * 100)];
+  }
+
+  function relativeLuminance(r, g, b) {
+    const srgb = [r, g, b].map(v => {
+      v /= 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * srgb[0] + 0.7152 * srgb[1] + 0.0722 * srgb[2];
+  }
+
+  function contrastRatio(l1, l2) {
+    const lighter = Math.max(l1, l2), darker = Math.min(l1, l2);
+    return (lighter + 0.05) / (darker + 0.05);
+  }
+
+  function badgeHtml(pass, label) {
+    return '<span class="pass-badge ' + (pass ? 'pass' : 'fail') + '">' + (pass ? '✓' : '✕') + ' ' + label + '</span>';
+  }
+
+  function updateContrast(r, g, b) {
+    const lum = relativeLuminance(r, g, b);
+    const whiteLum = relativeLuminance(255, 255, 255);
+    const blackLum = relativeLuminance(0, 0, 0);
+    const ratioWhite = contrastRatio(lum, whiteLum);
+    const ratioBlack = contrastRatio(lum, blackLum);
+
+    $('contrastWhiteRatio').innerText = ratioWhite.toFixed(2) + ':1';
+    $('contrastWhiteBadges').innerHTML = badgeHtml(ratioWhite >= 4.5, 'AA') + badgeHtml(ratioWhite >= 7, 'AAA');
+
+    $('contrastBlackRatio').innerText = ratioBlack.toFixed(2) + ':1';
+    $('contrastBlackBadges').innerHTML = badgeHtml(ratioBlack >= 4.5, 'AA') + badgeHtml(ratioBlack >= 7, 'AAA');
+  }
+
+  function pickColorAt(x, y) {
+    let p;
+    try {
+      p = ctx.getImageData(x, y, 1, 1).data;
+    } catch (err) {
+      showToast('⚠️ Cannot read this image (cross-origin restriction)');
+      return;
+    }
+    const r = p[0], g = p[1], b = p[2], a = (p[3] / 255).toFixed(2);
+    const hex = rgbToHex(r, g, b);
+    const hsl = rgbToHsl(r, g, b);
+    const cmyk = rgbToCmyk(r, g, b);
+
+    $('resultPanel').style.display = 'flex';
+    $('currentSwatch').style.backgroundColor = hex;
+    $('hexValue').innerHTML = hex + ' <span class="copy-icon">📋</span>';
+    $('rgbValue').innerHTML = `rgb(${r}, ${g}, ${b}) <span class="copy-icon">📋</span>`;
+    $('rgbaValue').innerHTML = `rgba(${r}, ${g}, ${b}, ${a}) <span class="copy-icon">📋</span>`;
+    $('hslValue').innerHTML = `hsl(${hsl[0]}, ${hsl[1]}%, ${hsl[2]}%) <span class="copy-icon">📋</span>`;
+    $('cmykValue').innerHTML = `cmyk(${cmyk[0]}%, ${cmyk[1]}%, ${cmyk[2]}%, ${cmyk[3]}%) <span class="copy-icon">📋</span>`;
+    $('posValue').innerHTML = `x: ${x}, y: ${y} <span class="copy-icon">📋</span>`;
+
+    updateContrast(r, g, b);
+    addToHistory(hex);
+  }
+
+  function addToHistory(hex) {
+    colorHistory = colorHistory.filter(c => c !== hex);
+    colorHistory.unshift(hex);
+    if (colorHistory.length > 10) colorHistory.pop();
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const row = $('historyRow');
+    if (!colorHistory.length) {
+      row.innerHTML = '<span style="font-size:12px; color:var(--text-muted);">Pick a color to build your history</span>';
+      return;
+    }
+    row.innerHTML = colorHistory.map(hex =>
+      '<div class="history-swatch" style="background:' + hex + '" title="' + hex + '" onclick="window.__pickerRecallColor(\'' + hex + '\')"></div>'
+    ).join('');
+  }
+
+  window.__pickerRecallColor = function(hex) {
+    const rgb = hexToRgb(hex);
+    if (!rgb) return;
+    $('resultPanel').style.display = 'flex';
+    $('currentSwatch').style.backgroundColor = hex;
+    const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+    const cmyk = rgbToCmyk(rgb.r, rgb.g, rgb.b);
+    $('hexValue').innerHTML = hex + ' <span class="copy-icon">📋</span>';
+    $('rgbValue').innerHTML = `rgb(${rgb.r}, ${rgb.g}, ${rgb.b}) <span class="copy-icon">📋</span>`;
+    $('rgbaValue').innerHTML = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 1) <span class="copy-icon">📋</span>`;
+    $('hslValue').innerHTML = `hsl(${hsl[0]}, ${hsl[1]}%, ${hsl[2]}%) <span class="copy-icon">📋</span>`;
+    $('cmykValue').innerHTML = `cmyk(${cmyk[0]}%, ${cmyk[1]}%, ${cmyk[2]}%, ${cmyk[3]}%) <span class="copy-icon">📋</span>`;
+    updateContrast(rgb.r, rgb.g, rgb.b);
+  };
+
+  function hexToRgb(hex) {
+    const m = hex.replace('#', '');
+    if (m.length !== 6) return null;
+    return { r: parseInt(m.slice(0,2),16), g: parseInt(m.slice(2,4),16), b: parseInt(m.slice(4,6),16) };
+  }
+
+  window.extractPalette = function() {
+    if (!currentImage) return showToast('⚠️ Please upload an image first');
+    const sampleSize = 60;
+    const sc = document.createElement('canvas');
+    sc.width = sampleSize;
+    sc.height = sampleSize;
+    const sctx = sc.getContext('2d');
+    sctx.drawImage(currentImage, 0, 0, sampleSize, sampleSize);
+    const data = sctx.getImageData(0, 0, sampleSize, sampleSize).data;
+
+    const buckets = {};
+    for (let i = 0; i < data.length; i += 4) {
+      const r = Math.round(data[i] / 24) * 24;
+      const g = Math.round(data[i+1] / 24) * 24;
+      const b = Math.round(data[i+2] / 24) * 24;
+      const key = r + ',' + g + ',' + b;
+      if (!buckets[key]) buckets[key] = { r: 0, g: 0, b: 0, count: 0 };
+      buckets[key].r += data[i];
+      buckets[key].g += data[i+1];
+      buckets[key].b += data[i+2];
+      buckets[key].count++;
+    }
+
+    const sorted = Object.values(buckets).sort((a, b) => b.count - a.count).slice(0, 6);
+    const paletteRow = $('paletteRow');
+    paletteRow.innerHTML = sorted.map(bucket => {
+      const r = Math.round(bucket.r / bucket.count);
+      const g = Math.round(bucket.g / bucket.count);
+      const b = Math.round(bucket.b / bucket.count);
+      const hex = rgbToHex(r, g, b);
+      return '<div class="palette-swatch" style="background:' + hex + '" title="' + hex + '" onclick="window.__pickerRecallColor(\'' + hex + '\'); window.__pickerAddHistory(\'' + hex + '\')"></div>';
+    }).join('');
+    $('paletteLabel').style.display = 'block';
+    showToast('Palette extracted from image');
+  };
+
+  window.__pickerAddHistory = function(hex) { addToHistory(hex); };
+
+  window.copyText = function(id) {
+    const raw = $(id).innerText.replace('📋', '').trim();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(raw).then(() => showToast('Copied: ' + raw)).catch(() => showToast('⚠️ Copy failed'));
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = raw;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('Copied: ' + raw); } catch (e) { showToast('⚠️ Copy failed'); }
+      document.body.removeChild(ta);
+    }
+  };
+
+  // ---- Mouse events ----
+  canvas.addEventListener('mousedown', function(e) {
+    const coords = getCanvasCoords(e.clientX, e.clientY);
+    pickColorAt(coords.x, coords.y);
+  });
+
+  canvas.addEventListener('mousemove', function(e) {
+    if (!currentImage || !loupeEnabled) return;
+    const coords = getCanvasCoords(e.clientX, e.clientY);
+    drawLoupe(coords.x, coords.y, e);
+  });
+
+  canvas.addEventListener('mouseleave', function() {
+    loupe.style.display = 'none';
+  });
+
+  // ---- Touch events (mobile) ----
+  canvas.addEventListener('touchstart', function(e) {
+    if (!e.touches || !e.touches.length) return;
+    e.preventDefault();
+    const touch = e.touches[0];
+    const coords = getCanvasCoords(touch.clientX, touch.clientY);
+    if (loupeEnabled) drawLoupe(coords.x, coords.y, touch);
+    pickColorAt(coords.x, coords.y);
+  }, { passive: false });
+
+  canvas.addEventListener('touchmove', function(e) {
+    if (!e.touches || !e.touches.length || !loupeEnabled) return;
+    e.preventDefault();
+    const touch = e.touches[0];
+    const coords = getCanvasCoords(touch.clientX, touch.clientY);
+    drawLoupe(coords.x, coords.y, touch);
+  }, { passive: false });
+
+  canvas.addEventListener('touchend', function() {
+    loupe.style.display = 'none';
+  });
+
+  function drawLoupe(cx, cy, pointerEvent) {
+    if (!currentImage) return;
+    const zoomFactor = 6;
+    const srcSize = 18;
+    loupeCtx.imageSmoothingEnabled = false;
+    loupeCtx.clearRect(0, 0, loupeCanvas.width, loupeCanvas.height);
+    loupeCtx.drawImage(
+      canvas,
+      Math.max(0, cx - srcSize / 2),
+      Math.max(0, cy - srcSize / 2),
+      srcSize, srcSize,
+      0, 0,
+      loupeCanvas.width, loupeCanvas.height
+    );
+
+    const wrapRect = $('canvasWrap').getBoundingClientRect();
+    const px = pointerEvent.clientX - wrapRect.left;
+    const py = pointerEvent.clientY - wrapRect.top;
+    loupe.style.left = (px - 55) + 'px';
+    loupe.style.top = (py - 130) + 'px';
+    loupe.style.display = 'block';
+  }
+
+  // ---- Drag & Drop ----
+  const dropZone = $('dropZone');
+  ['dragenter', 'dragover'].forEach(evt => {
+    dropZone.addEventListener(evt, function(e) {
+      e.preventDefault(); e.stopPropagation();
+      dropZone.classList.add('dragover');
+    });
+  });
+  ['dragleave', 'drop'].forEach(evt => {
+    dropZone.addEventListener(evt, function(e) {
+      e.preventDefault(); e.stopPropagation();
+      dropZone.classList.remove('dragover');
+    });
+  });
+  dropZone.addEventListener('drop', function(e) {
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+      handleFiles(e.dataTransfer.files);
+    }
+  });
+})();
+</script>
